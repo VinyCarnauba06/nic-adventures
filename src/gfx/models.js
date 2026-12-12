@@ -21,131 +21,101 @@ const Models = (() => {
     return obj
   }
 
-  // ─── PINGUIM ROSA 3D (inspirado em Club Penguin — cor favorita rosa) ───────
-  function createSnorlax({ santa = false } = {}) {
+  function createCapivara({ santa = false } = {}) {
     const root = new THREE.Group()
     const body = new THREE.Group()
     root.add(body)
 
-    const mPink   = std(0xff6fa5, { roughness: 0.42 })
-    const mPinkLt = std(0xff98c0, { roughness: 0.45 })
-    const mWhite  = std(0xffffff, { roughness: 0.65 })
-    const mBeak   = std(0xffa726, { roughness: 0.35 })
-    const mDark   = std(0x1b1120, { roughness: 0.25 })
-    const mBlush  = std(0xff4d88, { roughness: 0.6 })
-    const mBow    = std(0xe81e78, { roughness: 0.32 })
+    const mFur    = std(0xb9794a, { roughness: 0.85 })
+    const mFurLt  = std(0xe8bd8c, { roughness: 0.85 })
+    const mMuzzle = std(0xa4663c, { roughness: 0.8 })
+    const mNose   = std(0x4a2a1e, { roughness: 0.55 })
+    const mEar    = std(0x8a5232, { roughness: 0.85 })
+    const mDark   = std(0x1b1014, { roughness: 0.2 })
+    const mWhite  = std(0xffffff, { roughness: 0.5 })
+    const mBlush  = std(0xff6f91, { roughness: 0.7 })
+    const mPink   = std(0xff5c9a, { roughness: 0.32 })
     const mRed    = std(0xd92626, { roughness: 0.45 })
 
-    // Corpo oval fofo estilo pinguim de Club Penguin
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 18), mPink)
-    torso.scale.set(1.0, 1.12, 0.92)
-    torso.position.set(0, 0.72, 0)
-    body.add(torso)
-
-    // Barriguinha branca
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.46, 22, 16), mWhite)
-    belly.scale.set(0.92, 1.02, 0.55)
-    belly.position.set(0, 0.66, 0.32)
-    body.add(belly)
-
-    // Cabeça arredondada
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 18), mPink)
-    head.position.set(0, 1.34, 0.02)
-    body.add(head)
-
-    // Rosto branco em formato de coração (olhos)
-    for (const s of [-1, 1]) {
-      const eyeBg = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), mWhite)
-      eyeBg.scale.set(0.95, 1.1, 0.45)
-      eyeBg.position.set(s * 0.14, 1.38, 0.36)
-      body.add(eyeBg)
-
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), mDark)
-      pupil.position.set(s * 0.14, 1.38, 0.42)
-      body.add(pupil)
-
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), mWhite)
-      glint.position.set(s * 0.14 - 0.03, 1.42, 0.48)
-      body.add(glint)
-
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mBlush)
-      cheek.scale.set(1.2, 0.65, 0.4)
-      cheek.position.set(s * 0.25, 1.26, 0.38)
-      body.add(cheek)
+    const outlineMat = new THREE.MeshBasicMaterial({ color: 0x3a1c1c, side: THREE.BackSide })
+    const add = (parent, geo, mat, pos, scale, rot) => {
+      const mesh = new THREE.Mesh(geo, mat)
+      mesh.position.set(...pos)
+      if (scale) mesh.scale.set(...scale)
+      if (rot) mesh.rotation.set(...rot)
+      parent.add(mesh)
+      return mesh
+    }
+    const ball = (parent, r, mat, pos, scale, rot) => add(parent, new THREE.SphereGeometry(r, 24, 18), mat, pos, scale, rot)
+    const rim = (mesh, r, width = 0.022) => {
+      const o = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), outlineMat)
+      o.scale.set(1 + width / (r * mesh.scale.x), 1 + width / (r * mesh.scale.y), 1 + width / (r * mesh.scale.z))
+      mesh.add(o)
     }
 
-    // Bico laranja fofo 3D
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 12), mBeak)
-    beak.rotation.x = Math.PI / 2
-    beak.position.set(0, 1.27, 0.52)
-    body.add(beak)
+    rim(ball(body, 0.54, mFur, [0, 0.62, -0.04], [1.02, 0.96, 0.98]), 0.54)
+    ball(body, 0.4, mFurLt, [0, 0.55, 0.24], [0.95, 1.02, 0.66])
+    rim(ball(body, 0.47, mFur, [0, 1.27, 0.02], [1.06, 0.98, 0.98]), 0.47)
 
-    // Nadadeiras / asinhas laterais de pinguim
-    const armL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), mPinkLt)
-    armL.scale.set(0.55, 1.55, 0.72)
-    armL.position.set(-0.60, 0.78, 0.04)
+    rim(ball(body, 0.25, mMuzzle, [0, 1.13, 0.4], [1.2, 0.92, 0.9]), 0.25, 0.018)
+    ball(body, 0.09, mNose, [0, 1.235, 0.6], [1.35, 0.75, 0.6])
+    for (const s of [-1, 1]) ball(body, 0.022, mDark, [s * 0.055, 1.245, 0.655], [1, 1.25, 0.6])
+    add(body, new THREE.TorusGeometry(0.052, 0.011, 8, 16, Math.PI), mNose, [-0.05, 1.085, 0.622], null, [0, 0, Math.PI])
+    add(body, new THREE.TorusGeometry(0.052, 0.011, 8, 16, Math.PI), mNose, [0.05, 1.085, 0.622], null, [0, 0, Math.PI])
+    add(body, new THREE.BoxGeometry(0.07, 0.055, 0.025), mWhite, [0, 1.015, 0.598])
+
+    for (const s of [-1, 1]) {
+      ball(body, 0.096, mDark, [s * 0.235, 1.38, 0.41], [0.95, 1.12, 0.7])
+      ball(body, 0.036, mWhite, [s * 0.235 - 0.028, 1.425, 0.475])
+      ball(body, 0.016, mWhite, [s * 0.235 + 0.026, 1.35, 0.478])
+      add(body, new THREE.TorusGeometry(0.1, 0.011, 8, 16, Math.PI * 0.55), mDark, [s * 0.245, 1.39, 0.468], null, [0, 0, s < 0 ? Math.PI * 0.5 : -Math.PI * 0.05])
+      ball(body, 0.075, mBlush, [s * 0.34, 1.2, 0.36], [1.15, 0.65, 0.5], [0, s * 0.65, 0])
+      rim(ball(body, 0.13, mFur, [s * 0.32, 1.69, -0.02], [1, 1.05, 0.62], [0, 0, -s * 0.35]), 0.13, 0.018)
+      ball(body, 0.075, mEar, [s * 0.322, 1.695, 0.055], [0.95, 1.05, 0.4], [0, 0, -s * 0.35])
+    }
+
+    const armL = ball(body, 0.16, mFur, [-0.54, 0.74, 0.1], [0.66, 1.4, 0.8])
     armL.rotation.z = 0.32
-    body.add(armL)
-
+    rim(armL, 0.16, 0.016)
     const armR = armL.clone()
-    armR.position.x = 0.60
+    armR.position.x = 0.54
     armR.rotation.z = -0.32
     body.add(armR)
 
-    // Pezinhos laranja de pinguim
     const makeFoot = side => {
-      const f = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 10), mBeak)
-      f.scale.set(0.95, 0.45, 1.38)
-      f.position.set(side * 0.25, 0.11, 0.14)
+      const f = ball(body, 0.19, mEar, [side * 0.25, 0.11, 0.14], [0.95, 0.52, 1.3])
+      rim(f, 0.19, 0.016)
       return f
     }
     const footL = makeFoot(-1)
     const footR = makeFoot(1)
-    body.add(footL, footR)
 
     if (santa) {
-      // Cachecol vermelho + gorro de Papai Noel na Fase 2
-      const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.10, 10, 22), mRed)
-      scarf.rotation.x = Math.PI / 2
-      scarf.position.set(0, 1.06, 0.04)
-      body.add(scarf)
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.38, 0.08), mRed)
-      tail.position.set(0.26, 0.84, 0.38)
-      tail.rotation.z = 0.18
-      body.add(tail)
-
-      const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.09, 10, 20), mWhite)
-      hatBrim.rotation.x = Math.PI / 2
-      hatBrim.position.set(0, 1.66, 0.02)
-      body.add(hatBrim)
-      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.60, 16), mRed)
-      hatCone.position.set(0.08, 1.96, 0)
-      hatCone.rotation.z = -0.32
-      body.add(hatCone)
-      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mWhite)
-      pom.position.set(0.26, 2.22, 0)
-      body.add(pom)
+      const flat = [Math.PI / 2, 0, 0]
+      add(body, new THREE.TorusGeometry(0.39, 0.095, 12, 28), mRed, [0, 0.93, 0.02], null, flat)
+      add(body, new THREE.BoxGeometry(0.17, 0.36, 0.07), mRed, [0.23, 0.72, 0.46], null, [-0.2, 0, 0.18])
+      add(body, new THREE.TorusGeometry(0.27, 0.075, 10, 26), mWhite, [0, 1.69, 0.0], null, flat)
+      add(body, new THREE.ConeGeometry(0.25, 0.52, 20), mRed, [0.07, 1.95, -0.01], null, [0, 0, -0.34])
+      ball(body, 0.095, mWhite, [0.23, 2.18, -0.01])
     } else {
-      // Topetinho + lacinho rosa no topo da cabeça na Fase 1
       const bow = new THREE.Group()
-      bow.position.set(-0.22, 1.72, 0.12)
-      bow.rotation.z = 0.32
-      for (const s of [-1, 1]) {
-        const loop = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mBow)
-        loop.scale.set(1.3, 0.72, 0.55)
-        loop.position.x = s * 0.11
-        bow.add(loop)
-      }
-      bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), mWhite))
+      bow.position.set(-0.2, 1.73, 0.14)
+      bow.rotation.z = 0.3
+      for (const s of [-1, 1]) add(bow, new THREE.SphereGeometry(0.11, 16, 12), mPink, [s * 0.11, 0, 0], [1.3, 0.8, 0.55], [0, 0, s * 0.3])
+      ball(bow, 0.058, mWhite, [0, 0, 0.02])
       body.add(bow)
+      ball(body, 0.125, std(0xff9d2e, { roughness: 0.55 }), [0.12, 1.78, 0.0], [1, 0.9, 1])
+      ball(body, 0.04, std(0x4f9a3a, { roughness: 0.7 }), [0.14, 1.9, 0.0], [1.5, 0.45, 0.9], [0, 0, 0.35])
     }
 
     addShadow(root, true, true)
+    root.traverse(c => { if (c.isMesh && c.material === outlineMat) { c.castShadow = false; c.receiveShadow = false } })
+    Gfx.bake(body, [armL, armR, footL, footR])
     root.userData = { body, armL, armR, footL, footR }
     return root
   }
 
-  function animateSnorlax(mesh, t, { speed = 0, air = false, squashX = 1, squashY = 1 } = {}) {
+  function animateCapivara(mesh, t, { speed = 0, air = false, squashX = 1, squashY = 1 } = {}) {
     const u = mesh.userData
     if (!u || !u.body) return
     const run = Math.min(1, speed / 6)
@@ -435,6 +405,7 @@ const Models = (() => {
     }
 
     addShadow(root, true, true)
+    Gfx.bake(root)
     if (typeof Characters !== 'undefined' && Characters.loadGLB) {
       return Characters.loadGLB(who, { targetHeight: 2.0, label, fallback: root })
     }
@@ -523,6 +494,7 @@ const Models = (() => {
     root.scale.setScalar(scale)
     addShadow(root, true, true)
     root.userData = { lightMeshes, ornamentGroups, starMesh }
+    if (!bigChristmasTree) Gfx.bake(root)
     return root
   }
 
@@ -618,72 +590,62 @@ const Models = (() => {
   }
 
   // ─── FIAT MOBI 3D PRATA COM TETO PRETO ("MOBI DICK") ──────────────────────
+  function roundedBox(w, h, d, r) {
+    const hw = w / 2 - r, hh = h / 2 - r
+    const shape = new THREE.Shape()
+    shape.moveTo(-hw, -hh)
+    shape.lineTo(hw, -hh)
+    shape.lineTo(hw, hh)
+    shape.lineTo(-hw, hh)
+    shape.closePath()
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: d - r * 2, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 4 })
+    geo.center()
+    return geo
+  }
+
   function createMobiDick() {
     const g = new THREE.Group()
-    const mGrey   = std(0xd8e0e8, { roughness: 0.20, metalness: 0.75 })
+    const chassis = new THREE.Group()
+    g.add(chassis)
+    const mGrey   = std(0xc9d3de, { roughness: 0.22, metalness: 0.6 })
     const mBlack  = std(0x14161b, { roughness: 0.25, metalness: 0.35 })
-    const mGlass  = std(0x1b2230, { roughness: 0.14, metalness: 0.7 })
+    const mGlass  = std(0x3a5378, { roughness: 0.06, metalness: 0.85, emissive: 0x16284a, emissiveIntensity: 0.5 })
     const mBumper = std(0x2b2f38, { roughness: 0.75 })
     const mTail   = std(0xe53935, { emissive: 0xff1744, emissiveIntensity: 1.5, roughness: 0.2 })
-    const mHead   = std(0xfff8dc, { emissive: 0xffe8a3, emissiveIntensity: 1.4, roughness: 0.2 })
+    const mHead   = std(0xfff8dc, { emissive: 0xffe8a3, emissiveIntensity: 1.6, roughness: 0.2 })
     const mTire   = std(0x1a1c20, { roughness: 0.9 })
-    const mRim    = std(0xcfd6de, { roughness: 0.3, metalness: 0.7 })
-
-    // Carroceria inferior compacta e altinha (silhueta Fiat Mobi)
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.68, 2.65), mGrey)
-    body.position.set(0, 0.58, 0)
-    g.add(body)
-
-    // Para-choques dianteiro e traseiro pretos estilo Mobi Trekking/Like
-    const bumpBack = new THREE.Mesh(new THREE.BoxGeometry(1.80, 0.24, 0.18), mBumper)
-    bumpBack.position.set(0, 0.34, 1.32)
-    const bumpFront = bumpBack.clone()
-    bumpFront.position.z = -1.32
-    g.add(bumpBack, bumpFront)
-
-    // Cabine compacta + teto preto brilhante
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.62, 1.68), mGrey)
-    cabin.position.set(0, 1.20, 0.22)
-    g.add(cabin)
-
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.12, 1.74), mBlack)
-    roof.position.set(0, 1.54, 0.22)
-    g.add(roof)
-
-    // Rack de teto preto discreto (estilo Mobi)
-    for (const s of [-1, 1]) {
-      const rack = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 1.45), mBlack)
-      rack.position.set(s * 0.66, 1.62, 0.22)
-      g.add(rack)
+    const mRim    = std(0xdfe6ee, { roughness: 0.25, metalness: 0.75 })
+    const mRed    = std(0xd92f4f, { roughness: 0.5 })
+    const mGold   = std(0xffd45e, { roughness: 0.3, metalness: 0.6, emissive: 0xffb300, emissiveIntensity: 0.5 })
+    const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo, mat)
+      m.position.set(x, y, z)
+      m.rotation.set(rx, ry, rz)
+      chassis.add(m)
+      return m
     }
 
-    // Tampa traseira de vidro preto (marca registrada do Fiat Mobi!)
-    const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.54, 0.06), mGlass)
-    rearGlass.position.set(0, 1.18, 1.07)
-    const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.50, 0.06), mGlass)
-    frontGlass.position.set(0, 1.18, -0.63)
-    frontGlass.rotation.x = 0.22
-    const sideGlassL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 1.34), mGlass)
-    sideGlassL.position.set(-0.79, 1.20, 0.22)
-    const sideGlassR = sideGlassL.clone()
-    sideGlassR.position.x = 0.79
-    g.add(rearGlass, frontGlass, sideGlassL, sideGlassR)
-
-    // Retrovisores pretos
+    add(roundedBox(1.78, 0.66, 2.7, 0.2), mGrey, 0, 0.6, 0)
+    add(roundedBox(1.6, 0.68, 1.75, 0.24), mGrey, 0, 1.16, 0.24)
+    add(roundedBox(1.56, 0.14, 1.66, 0.065), mBlack, 0, 1.52, 0.26)
+    add(roundedBox(1.84, 0.26, 0.24, 0.1), mBumper, 0, 0.36, 1.33)
+    add(roundedBox(1.84, 0.26, 0.24, 0.1), mBumper, 0, 0.36, -1.33)
+    add(roundedBox(1.36, 0.44, 0.07, 0.03), mGlass, 0, 1.22, 1.1)
+    add(roundedBox(1.36, 0.42, 0.07, 0.03), mGlass, 0, 1.22, -0.62, 0.2)
     for (const s of [-1, 1]) {
-      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.14), mBlack)
-      mir.position.set(s * 0.92, 1.02, -0.45)
-      g.add(mir)
+      add(roundedBox(0.07, 0.36, 0.62, 0.03), mGlass, s * 0.8, 1.22, -0.14)
+      add(roundedBox(0.07, 0.36, 0.62, 0.03), mGlass, s * 0.8, 1.22, 0.6)
+      add(roundedBox(0.22, 0.15, 0.14, 0.055), mBlack, s * 0.96, 1.02, -0.5)
+      add(roundedBox(0.07, 0.07, 1.3, 0.025), mBlack, s * 0.6, 1.63, 0.26)
+      add(roundedBox(0.3, 0.24, 0.09, 0.04), mTail, s * 0.66, 0.78, 1.34)
+      add(new THREE.SphereGeometry(0.15, 16, 12), mHead, s * 0.6, 0.7, -1.33).scale.set(1.2, 0.85, 0.45)
+      for (const z of [-0.84, 0.86]) {
+        add(new THREE.TorusGeometry(0.36, 0.07, 8, 20, Math.PI), mBumper, s * 0.89, 0.32, z, 0, Math.PI / 2)
+      }
     }
-
-    // Lanternas traseiras vermelhas acesas + faróis dianteiros
-    for (const s of [-1, 1]) {
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.08), mTail)
-      tl.position.set(s * 0.66, 0.76, 1.33)
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.20, 0.08), mHead)
-      hl.position.set(s * 0.64, 0.68, -1.33)
-      g.add(tl, hl)
-    }
+    add(new THREE.TorusGeometry(0.16, 0.055, 10, 20), std(0x2e7d46, { roughness: 0.8 }), 0, 1.02, 1.38)
+    add(new THREE.SphereGeometry(0.055, 10, 8), mRed, 0.1, 0.9, 1.43)
+    add(new THREE.SphereGeometry(0.045, 10, 8), mGold, -0.1, 1.14, 1.43)
 
     // Placa traseira Mercosul escrita "MOBI DICK"
     const plateTex = Tex.make(256, 88, (ctx, w, h) => {
@@ -700,25 +662,43 @@ const Models = (() => {
       new THREE.MeshBasicMaterial({ map: plateTex })
     )
     plate.position.set(0, 0.56, 1.35)
-    g.add(plate)
+chassis.add(plate)
 
-    // 4 rodas que giram
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    const beams = [-1, 1].map(s => {
+      const geo = new THREE.ConeGeometry(0.75, 4.2, 18, 1, true)
+      geo.translate(0, -2.1, 0)
+      const beam = new THREE.Mesh(geo, beamMat)
+      beam.position.set(s * 0.6, 0.7, -1.4)
+      beam.rotation.x = Math.PI / 2 - 0.05
+      return beam
+    })
+
     const wheels = []
-    const wheelPos = [[-0.86, 0.28, -0.82], [0.86, 0.28, -0.82], [-0.86, 0.28, 0.84], [0.86, 0.28, 0.84]]
+    const wheelPos = [[-0.86, 0.3, -0.84], [0.86, 0.3, -0.84], [-0.86, 0.3, 0.86], [0.86, 0.3, 0.86]]
     wheelPos.forEach(([wx, wy, wz]) => {
       const wg = new THREE.Group()
-      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.22, 16), mTire)
+      wg.rotation.order = 'YXZ'
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.24, 24), mTire)
       tire.rotation.z = Math.PI / 2
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 12), mRim)
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.26, 18), mRim)
       rim.rotation.z = Math.PI / 2
       wg.add(tire, rim)
+      for (let i = 0; i < 3; i++) {
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.3), mBlack)
+        spoke.rotation.x = i * Math.PI / 3
+        wg.add(spoke)
+      }
       wg.position.set(wx, wy, wz)
       g.add(wg)
       wheels.push(wg)
     })
 
     addShadow(g, true, true)
-    g.userData = { wheels }
+    Gfx.bake(chassis)
+    wheels.forEach(w => Gfx.bake(w))
+    beams.forEach(b => chassis.add(b))
+    g.userData = { wheels, chassis }
     return g
   }
 
@@ -917,7 +897,7 @@ const Models = (() => {
 
   return {
     std, addShadow,
-    createSnorlax, animateSnorlax,
+    createCapivara, animateCapivara,
     createPitorro, createMakeup, createTWDChar,
     createPineTree, createTheBean, createMobiDick, createSled, createStar3D,
     createOrnament3D, createCandy3D,

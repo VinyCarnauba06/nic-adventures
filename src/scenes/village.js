@@ -142,6 +142,7 @@ Scenes.register('village', (() => {
     const mRail = Models.std(0xe8457f, { roughness: 0.4, emissive: 0xc2185b, emissiveIntensity: 0.25 })
     const lightCols = [0xff6fa5, 0xffd45e, 0xff9ec4]
 
+    const maze = new THREE.Group()
     for (let r = 2; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const ch = MAP[r][c]
@@ -150,34 +151,36 @@ Scenes.register('village', (() => {
           const hedge = new THREE.Mesh(new THREE.BoxGeometry(CELL, 1.38, CELL), mHedge)
           hedge.position.set(x, 0.69, z)
           hedge.castShadow = true; hedge.receiveShadow = true
-          scene.add(hedge)
+          maze.add(hedge)
           const cap = new THREE.Mesh(new THREE.BoxGeometry(CELL * 0.82, 0.22, CELL * 0.82), mSnowTop)
           cap.position.set(x, 1.46, z)
           cap.receiveShadow = true
-          scene.add(cap)
+          maze.add(cap)
           if ((r + c) % 4 === 0 && r > 2 && r < ROWS - 1) {
             const lc = lightCols[(r + c) % 3]
             const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), Models.std(lc, { emissive: lc, emissiveIntensity: 1.4 }))
             bulb.position.set(x, 1.15, z + CELL * 0.52)
-            scene.add(bulb)
+            maze.add(bulb)
           }
         } else if (ch === '2') {
           const water = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mRiver)
           water.rotation.x = -Math.PI / 2
           water.position.set(x, 0.03, z)
-          scene.add(water)
+          maze.add(water)
         } else if (ch === '3') {
           const br = new THREE.Mesh(new THREE.BoxGeometry(CELL, 0.24, CELL), mBridge)
           br.position.set(x, 0.12, z); br.receiveShadow = true
-          scene.add(br)
+          maze.add(br)
           for (const s of [-1, 1]) {
             const rail = new THREE.Mesh(new THREE.BoxGeometry(CELL, 0.35, 0.14), mRail)
             rail.position.set(x, 0.36, z + s * (CELL * 0.45))
-            scene.add(rail)
+            maze.add(rail)
           }
         }
       }
     }
+    scene.add(maze)
+    Gfx.bake(maze)
 
     // Skyline 3D de Chicago ao norte do labirinto
     buildChicagoSkyline()
@@ -259,7 +262,7 @@ Scenes.register('village', (() => {
     })
 
     // Snorlax de Papai Noel
-    snorlax = Models.createSnorlax({ santa: true })
+    snorlax = Models.createCapivara({ santa: true })
     snorlax.position.set(px, 0, pz)
     snorlax.scale.setScalar(0.86)
     scene.add(snorlax)
@@ -499,7 +502,7 @@ Scenes.register('village', (() => {
     // Interpolação angular curta
     const diff = Math.atan2(Math.sin(facing - snorlax.rotation.y), Math.cos(facing - snorlax.rotation.y))
     snorlax.rotation.y += diff * Math.min(1, 12 * dt)
-    Models.animateSnorlax(snorlax, t, { speed: moving ? 6 : 0 })
+    Models.animateCapivara(snorlax, t, { speed: moving ? 6 : 0 })
 
     // Coletar enfeites perdidos
     ornaments.forEach((o, i) => {

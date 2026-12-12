@@ -277,7 +277,7 @@ Scenes.register('platformer', (() => {
     })
 
     // Jogadora (Snorlax 3D)
-    playerMesh = Models.createSnorlax({ santa: false })
+    playerMesh = Models.createCapivara({ santa: false })
     playerMesh.position.set(Util.px2u(player.x + player.w / 2), Util.py2u(player.y + player.h), 0)
     scene.add(playerMesh)
 
@@ -518,7 +518,7 @@ Scenes.register('platformer', (() => {
     playerMesh.visible = !(player.inv > 0 && Math.floor(player.inv * 12) % 2 === 0)
     const targetRot = player.facing > 0 ? Math.PI * 0.44 : -Math.PI * 0.44
     playerMesh.rotation.y = Util.damp(playerMesh.rotation.y, targetRot, 14, dt)
-    Models.animateSnorlax(playerMesh, t, { speed: Math.abs(player.vx) / 40, air: !player.onGround, squashX: player.sqX, squashY: player.sqY })
+    Models.animateCapivara(playerMesh, t, { speed: Math.abs(player.vx) / 40, air: !player.onGround, squashX: player.sqX, squashY: player.sqY })
 
     const targetCam = Util.clamp(player.x - 420, 0, WORLD_W - CFG.W)
     camX = Util.damp(camX, targetCam, 7.5, dt)

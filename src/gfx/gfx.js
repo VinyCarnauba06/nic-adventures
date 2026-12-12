@@ -128,6 +128,51 @@ const Gfx = (() => {
     }
   }
 
+  function bake(root, exclude = []) {
+    root.updateMatrixWorld(true)
+    const inverse = root.matrixWorld.clone().invert()
+    const skip = new Set(exclude)
+    const found = []
+    const walk = node => {
+      for (const child of node.children) {
+        if (skip.has(child) || !child.visible) continue
+        if (child.isMesh && !child.isInstancedMesh && !Array.isArray(child.material)) found.push(child)
+        walk(child)
+      }
+    }
+    walk(root)
+    const buckets = new Map()
+    for (const mesh of found) {
+      const m = mesh.material
+      const key = [m.type, m.color?.getHex(), m.roughness, m.metalness, m.emissive?.getHex(), m.emissiveIntensity,
+        m.map?.uuid, m.side, m.transparent, m.opacity, mesh.castShadow, mesh.receiveShadow].join('|')
+      if (!buckets.has(key)) buckets.set(key, { mesh, position: [], normal: [], uv: [] })
+      const bucket = buckets.get(key)
+      const geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()
+      geo.applyMatrix4(inverse.clone().multiply(mesh.matrixWorld))
+      const count = geo.attributes.position.count
+      const uv = geo.attributes.uv
+      for (let i = 0; i < count; i++) {
+        bucket.position.push(geo.attributes.position.getX(i), geo.attributes.position.getY(i), geo.attributes.position.getZ(i))
+        bucket.normal.push(geo.attributes.normal.getX(i), geo.attributes.normal.getY(i), geo.attributes.normal.getZ(i))
+        bucket.uv.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0)
+      }
+      geo.dispose()
+    }
+    found.forEach(mesh => mesh.removeFromParent())
+    for (const { mesh, position, normal, uv } of buckets.values()) {
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3))
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+      const merged = new THREE.Mesh(geo, mesh.material)
+      merged.castShadow = mesh.castShadow
+      merged.receiveShadow = mesh.receiveShadow
+      root.add(merged)
+    }
+    return root
+  }
+
   // Pixels por unidade 3D no plano z=0 (para dimensionar partículas)
   function pxPerUnit(camera) {
     const h = renderer.domElement.height
@@ -135,7 +180,7 @@ const Gfx = (() => {
   }
 
   return {
-    init, render, resize, noteFrame, pxPerUnit,
+    init, render, resize, bake, noteFrame, pxPerUnit,
     get renderer() { return renderer },
     get quality() { return quality },
     set quality(q) { quality = q; resize() }

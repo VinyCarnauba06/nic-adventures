@@ -43,6 +43,13 @@ const NPCs = (() => {
     return target
   }
 
+  function bakeRig(root) {
+    const u = root.userData.npc
+    const bones = [u.body, u.torso, u.head, ...u.arms, ...(u.elbows || []), ...u.legs, ...(u.hands || [])]
+    const orbit = root.userData.orbit
+    bones.forEach(bone => Gfx.bake(bone, [...bones.filter(other => other !== bone), ...(orbit ? [orbit] : [])]))
+  }
+
   function finishShadows(root) {
     root.traverse(c => {
       if (c.isMesh) {
@@ -482,6 +489,7 @@ const NPCs = (() => {
     const n = buildHumanoid(id, look)
     BAND_STYLES[id](n, std(look.hair, { roughness: 0.72, metalness: 0.04 }))
     finishShadows(n.root)
+    bakeRig(n.root)
 
     const golden = id === 'liam'
     if (golden) {
@@ -640,6 +648,7 @@ const NPCs = (() => {
 
     finishShadows(root)
     root.userData = { npc: { kind: 'zombie', body, torso, head, arms, legs, faceMat, textures } }
+    bakeRig(root)
     return root
   }
 

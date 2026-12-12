@@ -6,7 +6,8 @@ Scenes.register('sled', (() => {
   const TRACK_HALF = 5.6
 
   let scene, camera, particles, snow
-  let sledGroup, snorlax, sideTrees = [], items = [], finishMesh
+  let sledGroup, snorlax, sideTrees = [], items = [], finishMesh, proto
+  let landing = 0
   let t = 0, timeLeft = DURATION, score = 0
   let sx = 0, svx = 0, sz = 0, svz = 0, hitT = 0, spawnT = 0, scroll = 0
   let result = null // null | { won: boolean }
@@ -35,7 +36,7 @@ Scenes.register('sled', (() => {
     camera.position.set(0, 5.2, 8.8)
     camera.lookAt(0, 1.2, -10)
 
-    scene.add(new THREE.HemisphereLight(0xffdced, 0x4b2f5c, 1.15))
+    scene.add(new THREE.HemisphereLight(0xffdced, 0x4b2f5c, 0.85))
     const moon = new THREE.DirectionalLight(0xfff5dc, 1.15)
     moon.position.set(8, 16, 10)
     moon.castShadow = true
@@ -43,7 +44,7 @@ Scenes.register('sled', (() => {
     scene.add(moon)
 
     // Pista de neve longa
-    const snowTex = Tex.snow('#edf6fd')
+    const snowTex = Tex.snow('#a9c4e4')
     snowTex.repeat.set(3, 18)
     const track = new THREE.Mesh(
       new THREE.PlaneGeometry(TRACK_HALF * 2.2, 160),
@@ -55,7 +56,7 @@ Scenes.register('sled', (() => {
     scene.add(track)
 
     // Margens laterais elevadas com reflexo rosa-neve
-    const bankMat = Models.std(0xe3cfe2, { roughness: 0.88 })
+    const bankMat = Models.std(0xb7a6cc, { roughness: 0.88 })
     for (const s of [-1, 1]) {
       const bank = new THREE.Mesh(new THREE.BoxGeometry(16, 1.4, 160), bankMat)
       bank.position.set(s * (TRACK_HALF + 8.5), 0.3, -55)
@@ -91,13 +92,34 @@ Scenes.register('sled', (() => {
     // Carro Mobi Dick (Fiat Mobi cinza com teto preto) + Snorlax de Papai Noel no teto solar
     sledGroup = new THREE.Group()
     const car = Models.createMobiDick()
-    snorlax = Models.createSnorlax({ santa: true })
+    snorlax = Models.createCapivara({ santa: true })
     snorlax.position.set(0, 1.28, 0.2)
     snorlax.rotation.y = Math.PI
     snorlax.scale.setScalar(0.56)
     sledGroup.add(car, snorlax)
     sledGroup.userData = { car }
     scene.add(sledGroup)
+
+    proto = {
+      star: Models.createStar3D(0.52),
+      tree: Models.createPineTree({ scale: 0.72, lights: true }),
+      rock: new THREE.Mesh(new THREE.DodecahedronGeometry(0.75), Models.std(0x8a9ab0, { roughness: 0.9 }))
+    }
+    landing = 0
+
+    const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.glow('#fff1cf'), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
+    moonGlow.position.set(-22, 17, -70)
+    moonGlow.scale.set(16, 16, 1)
+    scene.add(moonGlow)
+    const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshBasicMaterial({ color: 0xfff6dd, fog: false }))
+    moonDisc.position.set(-22, 17, -71)
+    scene.add(moonDisc)
+    const rnd = Util.rng(5)
+    const stars = []
+    for (let i = 0; i < 160; i++) stars.push((rnd() - 0.5) * 130, 10 + rnd() * 40, -78)
+    const starGeo = new THREE.BufferGeometry()
+    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3))
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.35, transparent: true, opacity: 0.8, fog: false })))
 
     particles = new ParticleSystem(scene, 400)
     particles.setScale(Gfx.pxPerUnit(camera))
@@ -113,7 +135,7 @@ Scenes.register('sled', (() => {
       const baseX = Util.rand(-TRACK_HALF + 1.8, TRACK_HALF - 1.8)
       const stepX = (Math.random() < 0.5 ? -1 : 1) * 0.65
       for (let i = 0; i < 3; i++) {
-        const mesh = Models.createStar3D(0.52)
+        const mesh = proto.star.clone()
         const x = Util.clamp(baseX + stepX * i, -TRACK_HALF + 0.9, TRACK_HALF - 0.9)
         const z = -64 - i * 4.5
         mesh.position.set(x, 0.95, z)
@@ -124,9 +146,7 @@ Scenes.register('sled', (() => {
       const isTree = roll < 0.78
       const x = Util.rand(-TRACK_HALF + 1.0, TRACK_HALF - 1.0)
       const z = -66
-      const mesh = isTree
-        ? Models.createPineTree({ scale: 0.72, lights: true })
-        : new THREE.Mesh(new THREE.DodecahedronGeometry(0.75), Models.std(0x8a9ab0, { roughness: 0.9 }))
+      const mesh = (isTree ? proto.tree : proto.rock).clone()
       mesh.position.set(x, isTree ? 0 : 0.45, z)
       scene.add(mesh)
       items.push({ type: isTree ? 'tree' : 'rock', x, z, mesh, hit: false })
@@ -168,16 +188,39 @@ Scenes.register('sled', (() => {
     if (sz > 0 || svz > 0) {
       sz += svz * dt
       svz -= 30 * dt
-      if (sz <= 0) { sz = 0; svz = 0; Sound.sfx('land') }
+      if (sz <= 0) {
+        sz = 0; svz = 0; landing = 0.3; Sound.sfx('land')
+        particles.burst({ x: sx, y: 0.2, z: 0.6, count: 18, type: 'dot', colors: ['#ffffff', '#cfe8ff'], speed: [1.5, 3.5], up: 0.8, gravity: -4, size: [0.3, 0.55], life: [0.35, 0.7] })
+      }
     }
 
     sledGroup.position.set(sx, sz, 0)
     sledGroup.rotation.z = -svx * 0.025
     sledGroup.rotation.y = -svx * 0.022
     sledGroup.visible = !(hitT > 0 && Math.floor(hitT * 14) % 2 === 0)
-    if (sledGroup.userData.car && sledGroup.userData.car.userData.wheels) {
-      sledGroup.userData.car.userData.wheels.forEach(w => { w.rotation.x -= speed * dt * 0.45 })
+    landing = Math.max(0, landing - dt)
+    const car = sledGroup.userData.car
+    const squash = landing > 0 ? Math.sin((landing / 0.3) * Math.PI) * 0.14 : 0
+    const bump = sz === 0 ? Math.abs(Math.sin(t * 17)) * 0.035 + Math.max(0, Math.sin(t * 5.3)) * 0.03 : 0
+    const chassis = car.userData.chassis
+    chassis.position.y = bump - squash * 0.5
+    chassis.rotation.z = svx * 0.012 + (hitT > 0 ? Math.sin(hitT * 34) * 0.16 * hitT : 0)
+    chassis.rotation.x = Util.clamp(svz * 0.014, -0.14, 0.16)
+    chassis.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.4)
+    car.userData.wheels.forEach((w, i) => {
+      w.rotation.x -= speed * dt * 1.4
+      w.rotation.y = i < 2 ? -svx * 0.04 : 0
+    })
+    snorlax.position.y = 1.3 + bump * 2 - squash + Math.abs(Math.sin(t * 6)) * 0.04
+    snorlax.rotation.z = -svx * 0.028
+    Models.animateCapivara(snorlax, t, { air: sz > 0.3 })
+    if (Math.random() < dt * 14) {
+      particles.burst({ x: sx + 0.5, y: 0.35 + sz, z: 1.55, count: 1, type: 'dot', colors: ['#d8cfe8', '#ffffff'], speed: [0.2, 0.6], up: 0.5, gravity: 0.6, size: [0.25, 0.45], life: [0.3, 0.55] })
     }
+    const fov = hitT > 0 ? 47 : 52
+    camera.fov = Util.damp(camera.fov, fov, 4, dt)
+    camera.updateProjectionMatrix()
+    camera.position.y = 5.2 + (hitT > 0 ? Math.sin(hitT * 60) * 0.18 * hitT : 0)
 
     // Poeira de neve atrás do trenó
     if (sz === 0 && Math.random() < dt * 24) {
@@ -252,8 +295,8 @@ Scenes.register('sled', (() => {
 
   function render() {
     Gfx.render(scene, camera, {
-      bloom: { strength: 0.45, radius: 0.6, threshold: 0.82 },
-      grade: { vignette: 0.55, sat: 1.08, contrast: 1.05, grain: 0.016 }
+      bloom: { strength: 0.22, radius: 0.45, threshold: 0.92 },
+      grade: { vignette: 0.55, sat: 1.14, contrast: 1.1, grain: 0.012, exposure: 0.84 }
     })
   }
 

@@ -81,6 +81,10 @@ Scenes.register('finale2', (() => {
     const openAngle = Util.easeOutBack(Util.clamp((t - 0.5) / 1.2, 0, 1)) * -1.35
     giftBox.userData.lidPivot.rotation.x = openAngle
     giftBox.rotation.y = Math.sin(t * 0.7) * 0.25
+    const shake = t < 0.6 ? Math.sin(t * 40) * 0.08 * (t / 0.6) : 0
+    const pop = t > 0.5 && t < 1.1 ? Math.sin(((t - 0.5) / 0.6) * Math.PI) : 0
+    giftBox.rotation.z = shake
+    giftBox.scale.set(1 - pop * 0.08, 1 + pop * 0.2, 1 - pop * 0.08)
     tree.userData.starMesh.rotation.y = t * 1.4
     band.forEach((member, i) => {
       NPCs.animate(member, t, { dance: true })

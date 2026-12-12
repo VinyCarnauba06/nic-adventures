@@ -73,7 +73,7 @@ Scenes.register('title', (() => {
     }
 
     // Personagens no palco 3D
-    snorlax = Models.createSnorlax({ santa: false })
+    snorlax = Models.createCapivara({ santa: false })
     snorlax.position.set(0, 0.08, 0.25)
     snorlax.scale.setScalar(1.22)
     scene.add(snorlax)
@@ -108,7 +108,7 @@ Scenes.register('title', (() => {
       }
     }
 
-    Models.animateSnorlax(snorlax, t, { speed: 1.5 })
+    Models.animateCapivara(snorlax, t, { speed: 1.5 })
     snorlax.rotation.y = Math.sin(t * 0.7) * 0.22
 
     pitorro.position.y = 1.05 + Math.sin(t * 2.4) * 0.15
@@ -140,8 +140,8 @@ Scenes.register('title', (() => {
 
   function render() {
     Gfx.render(scene, camera, {
-      bloom: { strength: 0.38, radius: 0.55, threshold: 0.84 },
-      grade: { vignette: 0.45, sat: 1.08, contrast: 1.03, grain: 0.014 }
+      bloom: { strength: 0.16, radius: 0.4, threshold: 0.94 },
+      grade: { vignette: 0.45, sat: 1.16, contrast: 1.1, grain: 0.01, exposure: 0.88 }
     })
   }
 
