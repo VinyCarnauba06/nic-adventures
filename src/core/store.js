@@ -49,6 +49,6 @@ const Store = (() => {
     get data() { return data },
     save,
     reset,
-    hasProgress: () => data.phase1Done || data.phase2.started
+    hasProgress: () => !data.phase2.finished && (data.phase1Done || data.phase2.started)
   }
 })()

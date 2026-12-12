@@ -105,8 +105,7 @@ Scenes.register('title', (() => {
     Sound.unlock()
     Sound.sfx('ui')
     const p2 = Store.data.phase2
-    if (p2.finished) Scenes.go('finale2')
-    else if (p2.sledDone) Scenes.go('village')
+    if (p2.sledDone) Scenes.go('village')
     else if (p2.started) Scenes.go('sled')
     else Scenes.go('finale1')
   }
