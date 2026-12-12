@@ -2,22 +2,62 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>💕 Nicole's Adventure 💕</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#1a0816" />
+  <title>Nic Adventure</title>
+  <link rel="preload" href="assets/fonts/fredoka-600.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/nunito-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
-  <div id="game-wrapper">
-    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="ui"></canvas>
+    <div id="rotate"><div class="rotate-phone"></div><strong>Vira o celular, amor</strong><span>o jogo fica bem maior deitado</span></div>
+    <div id="boot"><div class="boot-dot"></div><span>carregando</span></div>
   </div>
+  <noscript>Esse jogo precisa de JavaScript ligado.</noscript>
 
-  <script src="src/audio.js"></script>
-  <script src="src/particles.js"></script>
-  <script src="src/sprites.js"></script>
-  <script src="src/player.js"></script>
-  <script src="src/world.js"></script>
-  <script src="src/hud.js"></script>
-  <script src="src/screens.js"></script>
+  <!-- Bibliotecas (locais, funciona offline) -->
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="assets/vendor/CopyShader.js"></script>
+  <script src="assets/vendor/LuminosityHighPassShader.js"></script>
+  <script src="assets/vendor/EffectComposer.js"></script>
+  <script src="assets/vendor/RenderPass.js"></script>
+  <script src="assets/vendor/ShaderPass.js"></script>
+  <script src="assets/vendor/UnrealBloomPass.js"></script>
+  <script src="assets/vendor/GLTFLoader.js"></script>
+  <script src="assets/vendor/OrbitControls.js"></script>
+
+  <!-- Núcleo -->
+  <script src="src/core/config.js"></script>
+  <script src="src/core/util.js"></script>
+  <script src="src/core/copy.js"></script>
+  <script src="src/core/store.js"></script>
+  <script src="src/core/input.js"></script>
+  <script src="src/core/sound.js"></script>
+  <script src="src/core/scenes.js"></script>
+
+  <!-- Gráficos 3D -->
+  <script src="src/gfx/gfx.js"></script>
+  <script src="src/gfx/textures.js"></script>
+  <script src="src/gfx/particles.js"></script>
+  <script src="src/gfx/models.js"></script>
+  <script src="src/gfx/characters.js"></script>
+  <script src="src/gfx/npcs.js"></script>
+
+  <!-- Interface 2D (HUD, menus, texto) -->
+  <script src="src/ui/ui.js"></script>
+
+  <!-- Cenas -->
+  <script src="src/scenes/viewer.js"></script>
+  <script src="src/scenes/title.js"></script>
+  <script src="src/scenes/platformer.js"></script>
+  <script src="src/scenes/finale1.js"></script>
+  <script src="src/scenes/sled.js"></script>
+  <script src="src/scenes/village.js"></script>
+  <script src="src/scenes/finale2.js"></script>
+
   <script src="src/main.js"></script>
 </body>
 </html>
