@@ -6,11 +6,14 @@ Scenes.register('title', (() => {
   let t = 0, letterIdx = 0, letterAcc = 0
 
   const BTN_PLAY = { x: CFG.W / 2 - 115, y: 542, w: 230, h: 54, label: Copy.title.play }
+  const BTN_RESUME = { x: CFG.W / 2 - 245, y: 542, w: 230, h: 54, label: Copy.title.resume }
+  const BTN_RESTART = { x: CFG.W / 2 + 15, y: 542, w: 230, h: 54, label: Copy.title.restart }
+  let confirmRestart = 0
   const BTN_MUTE = { x: CFG.W - 96, y: 18, w: 36, h: 36, label: '' }
   const BTN_FULL = { x: CFG.W - 52, y: 18, w: 36, h: 36, label: '' }
 
   function enter() {
-    t = 0; letterIdx = 0; letterAcc = 0
+    t = 0; letterIdx = 0; letterAcc = 0; confirmRestart = 0
     UI.clearToasts()
     Sound.music('title')
 
@@ -73,7 +76,7 @@ Scenes.register('title', (() => {
     }
 
     // Personagens no palco 3D
-    snorlax = Models.createCapivara({ santa: false })
+    snorlax = Models.createLuke({ santa: false })
     snorlax.position.set(0, 0.08, 0.25)
     snorlax.scale.setScalar(1.22)
     scene.add(snorlax)
@@ -98,8 +101,19 @@ Scenes.register('title', (() => {
     Scenes.go('platformer')
   }
 
+  function resume() {
+    Sound.unlock()
+    Sound.sfx('ui')
+    const p2 = Store.data.phase2
+    if (p2.finished) Scenes.go('finale2')
+    else if (p2.sledDone) Scenes.go('village')
+    else if (p2.started) Scenes.go('sled')
+    else Scenes.go('finale1')
+  }
+
   function update(dt) {
     t += dt
+    confirmRestart = Math.max(0, confirmRestart - dt)
     if (letterIdx < Copy.title.letter.length) {
       letterAcc += dt
       while (letterAcc >= 0.032 && letterIdx < Copy.title.letter.length) {
@@ -108,7 +122,7 @@ Scenes.register('title', (() => {
       }
     }
 
-    Models.animateCapivara(snorlax, t, { speed: 1.5 })
+    Models.animateLuke(snorlax, t, { speed: 1.5 })
     snorlax.rotation.y = Math.sin(t * 0.7) * 0.22
 
     pitorro.position.y = 1.05 + Math.sin(t * 2.4) * 0.15
@@ -134,7 +148,7 @@ Scenes.register('title', (() => {
     }
     particles.update(dt)
 
-    if (Input.hit('action')) startGame()
+    if (Input.hit('action')) Store.hasProgress() ? resume() : startGame()
     if (Input.hit('mute')) { Sound.unlock(); Sound.toggleMute() }
   }
 
@@ -147,7 +161,16 @@ Scenes.register('title', (() => {
 
   function click(x, y) {
     const p = { x, y }
-    if (UI.inBox(p, BTN_PLAY)) { startGame(); return }
+    if (!Store.hasProgress()) {
+      if (UI.inBox(p, BTN_PLAY)) { startGame(); return }
+    } else {
+      if (UI.inBox(p, BTN_RESUME)) { resume(); return }
+      if (UI.inBox(p, BTN_RESTART)) {
+        if (confirmRestart > 0) startGame()
+        else { confirmRestart = 3; Sound.sfx('ui') }
+        return
+      }
+    }
     if (UI.inBox(p, BTN_MUTE)) { Sound.unlock(); Sound.toggleMute(); return }
     if (UI.inBox(p, BTN_FULL)) {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
@@ -188,7 +211,10 @@ Scenes.register('title', (() => {
     ctx.restore()
 
     // Botão único "Jogar" (entra na Fase 1)
-    UI.button(ctx, BTN_PLAY, { primary: true, size: 22 })
+    if (Store.hasProgress()) {
+      UI.button(ctx, BTN_RESUME, { primary: true, size: 22 })
+      UI.button(ctx, { ...BTN_RESTART, label: confirmRestart > 0 ? 'Apagar progresso?' : Copy.title.restart }, { primary: false, size: confirmRestart > 0 ? 18 : 22 })
+    } else UI.button(ctx, BTN_PLAY, { primary: true, size: 22 })
 
     // Dica discreta de controles
     ctx.save()

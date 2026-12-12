@@ -21,23 +21,41 @@ const Models = (() => {
     return obj
   }
 
-  function createCapivara({ santa = false } = {}) {
+  function fluffGeo(r, depth, freq) {
+    const geo = new THREE.SphereGeometry(r, 48, 36)
+    const pos = geo.attributes.position
+    const v = new THREE.Vector3()
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i)
+      const n = v.clone().normalize()
+      const k = Math.sin(n.x * freq + n.y * 7) * Math.sin(n.y * freq + n.z * 5) * Math.sin(n.z * freq + n.x * 3)
+      v.multiplyScalar(1 + depth * Math.abs(k))
+      pos.setXYZ(i, v.x, v.y, v.z)
+    }
+    geo.computeVertexNormals()
+    return geo
+  }
+
+  function createLuke({ santa = false } = {}) {
     const root = new THREE.Group()
     const body = new THREE.Group()
+    const tail = new THREE.Group()
     root.add(body)
 
-    const mFur    = std(0xb9794a, { roughness: 0.85 })
-    const mFurLt  = std(0xe8bd8c, { roughness: 0.85 })
-    const mMuzzle = std(0xa4663c, { roughness: 0.8 })
-    const mNose   = std(0x4a2a1e, { roughness: 0.55 })
-    const mEar    = std(0x8a5232, { roughness: 0.85 })
-    const mDark   = std(0x1b1014, { roughness: 0.2 })
-    const mWhite  = std(0xffffff, { roughness: 0.5 })
-    const mBlush  = std(0xff6f91, { roughness: 0.7 })
-    const mPink   = std(0xff5c9a, { roughness: 0.32 })
+    const fur = color => std(color, { roughness: 0.95, emissive: color, emissiveIntensity: 0.12 })
+    const mFur    = fur(0xf4eee2)
+    const mCream  = fur(0xeccb9c)
+    const mTan    = fur(0xdcab74)
+    const mMuzzle = fur(0xfffaf0)
+    const mInner  = std(0xf0b9ab, { roughness: 0.8 })
+    const mNose   = std(0x553532, { roughness: 0.4 })
+    const mDark   = std(0x150e0f, { roughness: 0.12 })
+    const mWhite  = std(0xffffff, { roughness: 0.4 })
+    const mTongue = std(0xd9546a, { roughness: 0.45 })
     const mRed    = std(0xd92626, { roughness: 0.45 })
+    const mGold   = std(0xffd45e, { roughness: 0.3, metalness: 0.6 })
 
-    const outlineMat = new THREE.MeshBasicMaterial({ color: 0x3a1c1c, side: THREE.BackSide })
+    const outlineMat = new THREE.MeshBasicMaterial({ color: 0x8a6a52, side: THREE.BackSide })
     const add = (parent, geo, mat, pos, scale, rot) => {
       const mesh = new THREE.Mesh(geo, mat)
       mesh.position.set(...pos)
@@ -47,87 +65,93 @@ const Models = (() => {
       return mesh
     }
     const ball = (parent, r, mat, pos, scale, rot) => add(parent, new THREE.SphereGeometry(r, 24, 18), mat, pos, scale, rot)
-    const rim = (mesh, r, width = 0.022) => {
-      const o = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), outlineMat)
-      o.scale.set(1 + width / (r * mesh.scale.x), 1 + width / (r * mesh.scale.y), 1 + width / (r * mesh.scale.z))
-      mesh.add(o)
+    const fluff = (parent, r, mat, pos, scale, depth = 0.09, freq = 17, line = true) => {
+      const mesh = add(parent, fluffGeo(r, depth, freq), mat, pos, scale)
+      if (line) {
+        const o = new THREE.Mesh(mesh.geometry, outlineMat)
+        o.scale.set(...mesh.scale.toArray().map(k => 1 + 0.018 / (r * k)))
+        mesh.add(o)
+      }
+      return mesh
     }
 
-    rim(ball(body, 0.54, mFur, [0, 0.62, -0.04], [1.02, 0.96, 0.98]), 0.54)
-    ball(body, 0.4, mFurLt, [0, 0.55, 0.24], [0.95, 1.02, 0.66])
-    rim(ball(body, 0.47, mFur, [0, 1.27, 0.02], [1.06, 0.98, 0.98]), 0.47)
+    fluff(body, 0.47, mFur, [0, 0.6, -0.07], [1.04, 0.94, 1.02])
+    fluff(body, 0.36, mMuzzle, [0, 0.74, 0.19], [1.18, 1.0, 0.8], 0.2, 15, false)
+    fluff(body, 0.46, mFur, [0, 1.3, 0.02], [1.08, 0.96, 0.94], 0.09, 19)
+    for (const s of [-1, 1]) {
+      fluff(body, 0.25, mFur, [s * 0.25, 1.14, 0.05], [1.08, 0.86, 0.9], 0.2, 15, false)
+      fluff(body, 0.23, mCream, [s * 0.265, 1.5, 0.02], [1.0, 0.95, 1.1], 0.08, 19, false)
+    }
 
-    rim(ball(body, 0.25, mMuzzle, [0, 1.13, 0.4], [1.2, 0.92, 0.9]), 0.25, 0.018)
-    ball(body, 0.09, mNose, [0, 1.235, 0.6], [1.35, 0.75, 0.6])
-    for (const s of [-1, 1]) ball(body, 0.022, mDark, [s * 0.055, 1.245, 0.655], [1, 1.25, 0.6])
-    add(body, new THREE.TorusGeometry(0.052, 0.011, 8, 16, Math.PI), mNose, [-0.05, 1.085, 0.622], null, [0, 0, Math.PI])
-    add(body, new THREE.TorusGeometry(0.052, 0.011, 8, 16, Math.PI), mNose, [0.05, 1.085, 0.622], null, [0, 0, Math.PI])
-    add(body, new THREE.BoxGeometry(0.07, 0.055, 0.025), mWhite, [0, 1.015, 0.598])
+    fluff(body, 0.19, mMuzzle, [0, 1.16, 0.41], [1.18, 0.86, 1.0], 0.04, 23, false)
+    ball(body, 0.088, mNose, [0, 1.235, 0.605], [1.3, 0.88, 0.75])
+    ball(body, 0.02, mWhite, [-0.035, 1.268, 0.668], [1.5, 0.7, 0.4])
+    for (const s of [-1, 1]) {
+      ball(body, 0.022, mDark, [s * 0.05, 1.222, 0.668], [1, 1.2, 0.5])
+      add(body, new THREE.TorusGeometry(0.05, 0.01, 8, 16, Math.PI), mNose, [s * 0.048, 1.13, 0.6], null, [0, 0, Math.PI])
+    }
+    ball(body, 0.08, mTongue, [0, 1.045, 0.545], [0.92, 1.2, 0.4], [0.25, 0, 0])
+    add(body, new THREE.BoxGeometry(0.008, 0.1, 0.008), mNose, [0, 1.055, 0.58], null, [0.25, 0, 0])
 
     for (const s of [-1, 1]) {
-      ball(body, 0.096, mDark, [s * 0.235, 1.38, 0.41], [0.95, 1.12, 0.7])
-      ball(body, 0.036, mWhite, [s * 0.235 - 0.028, 1.425, 0.475])
-      ball(body, 0.016, mWhite, [s * 0.235 + 0.026, 1.35, 0.478])
-      add(body, new THREE.TorusGeometry(0.1, 0.011, 8, 16, Math.PI * 0.55), mDark, [s * 0.245, 1.39, 0.468], null, [0, 0, s < 0 ? Math.PI * 0.5 : -Math.PI * 0.05])
-      ball(body, 0.075, mBlush, [s * 0.34, 1.2, 0.36], [1.15, 0.65, 0.5], [0, s * 0.65, 0])
-      rim(ball(body, 0.13, mFur, [s * 0.32, 1.69, -0.02], [1, 1.05, 0.62], [0, 0, -s * 0.35]), 0.13, 0.018)
-      ball(body, 0.075, mEar, [s * 0.322, 1.695, 0.055], [0.95, 1.05, 0.4], [0, 0, -s * 0.35])
+      ball(body, 0.082, mDark, [s * 0.19, 1.37, 0.43], [1.08, 0.95, 0.65])
+      ball(body, 0.025, mWhite, [s * 0.19 - 0.024, 1.395, 0.485])
+      ball(body, 0.011, mWhite, [s * 0.19 + 0.022, 1.35, 0.487])
+      add(body, new THREE.ConeGeometry(0.18, 0.34, 20), mTan, [s * 0.31, 1.78, -0.01], [1, 1, 0.6], [0, 0, -s * 0.36])
+      add(body, new THREE.ConeGeometry(0.1, 0.22, 16), mInner, [s * 0.307, 1.76, 0.075], [1, 1, 0.3], [0, 0, -s * 0.36])
+      fluff(body, 0.07, mCream, [s * 0.265, 1.67, 0.05], [1.4, 0.8, 0.8], 0.25, 13, false)
     }
 
-    const armL = ball(body, 0.16, mFur, [-0.54, 0.74, 0.1], [0.66, 1.4, 0.8])
-    armL.rotation.z = 0.32
-    rim(armL, 0.16, 0.016)
+    const armL = fluff(body, 0.14, mFur, [-0.3, 0.46, 0.36], [0.8, 1.45, 0.85], 0.07, 17)
+    armL.rotation.z = 0.12
     const armR = armL.clone()
-    armR.position.x = 0.54
-    armR.rotation.z = -0.32
+    armR.position.x = 0.3
+    armR.rotation.z = -0.12
     body.add(armR)
 
-    const makeFoot = side => {
-      const f = ball(body, 0.19, mEar, [side * 0.25, 0.11, 0.14], [0.95, 0.52, 1.3])
-      rim(f, 0.19, 0.016)
-      return f
-    }
+    const makeFoot = side => fluff(body, 0.16, mMuzzle, [side * 0.27, 0.11, 0.2], [0.95, 0.6, 1.3], 0.05, 15)
     const footL = makeFoot(-1)
     const footR = makeFoot(1)
 
+    tail.position.set(0, 0.68, -0.46)
+    fluff(tail, 0.17, mFur, [0, 0.08, -0.08], [0.95, 1.1, 0.95], 0.18, 13)
+    fluff(tail, 0.22, mFur, [0, 0.32, -0.14], [0.95, 1.05, 0.95], 0.2, 13)
+    fluff(tail, 0.2, mCream, [0, 0.55, -0.04], [0.92, 0.95, 1.05], 0.2, 13)
+    body.add(tail)
+
+    const flat = [Math.PI / 2, 0, 0]
+    add(body, new THREE.TorusGeometry(0.4, santa ? 0.085 : 0.04, 12, 32), mRed, [0, 0.95, 0.04], [1, 1.02, 1], flat)
     if (santa) {
-      const flat = [Math.PI / 2, 0, 0]
-      add(body, new THREE.TorusGeometry(0.39, 0.095, 12, 28), mRed, [0, 0.93, 0.02], null, flat)
-      add(body, new THREE.BoxGeometry(0.17, 0.36, 0.07), mRed, [0.23, 0.72, 0.46], null, [-0.2, 0, 0.18])
-      add(body, new THREE.TorusGeometry(0.27, 0.075, 10, 26), mWhite, [0, 1.69, 0.0], null, flat)
-      add(body, new THREE.ConeGeometry(0.25, 0.52, 20), mRed, [0.07, 1.95, -0.01], null, [0, 0, -0.34])
-      ball(body, 0.095, mWhite, [0.23, 2.18, -0.01])
+      add(body, new THREE.BoxGeometry(0.16, 0.34, 0.07), mRed, [0.2, 0.75, 0.5], null, [-0.2, 0, 0.18])
+      add(body, new THREE.TorusGeometry(0.23, 0.065, 10, 26), mWhite, [0, 1.73, -0.02], null, flat)
+      add(body, new THREE.ConeGeometry(0.21, 0.48, 20), mRed, [0.06, 1.97, -0.03], null, [0, 0, -0.34])
+      ball(body, 0.085, mWhite, [0.2, 2.18, -0.03])
     } else {
-      const bow = new THREE.Group()
-      bow.position.set(-0.2, 1.73, 0.14)
-      bow.rotation.z = 0.3
-      for (const s of [-1, 1]) add(bow, new THREE.SphereGeometry(0.11, 16, 12), mPink, [s * 0.11, 0, 0], [1.3, 0.8, 0.55], [0, 0, s * 0.3])
-      ball(bow, 0.058, mWhite, [0, 0, 0.02])
-      body.add(bow)
-      ball(body, 0.125, std(0xff9d2e, { roughness: 0.55 }), [0.12, 1.78, 0.0], [1, 0.9, 1])
-      ball(body, 0.04, std(0x4f9a3a, { roughness: 0.7 }), [0.14, 1.9, 0.0], [1.5, 0.45, 0.9], [0, 0, 0.35])
+      ball(body, 0.062, mGold, [0, 0.9, 0.5], [1, 1, 0.45])
     }
 
     addShadow(root, true, true)
     root.traverse(c => { if (c.isMesh && c.material === outlineMat) { c.castShadow = false; c.receiveShadow = false } })
-    Gfx.bake(body, [armL, armR, footL, footR])
-    root.userData = { body, armL, armR, footL, footR }
+    Gfx.bake(tail)
+    Gfx.bake(body, [armL, armR, footL, footR, tail])
+    root.userData = { body, armL, armR, footL, footR, tail }
     return root
   }
 
-  function animateCapivara(mesh, t, { speed = 0, air = false, squashX = 1, squashY = 1 } = {}) {
+  function animateLuke(mesh, t, { speed = 0, air = false, squashX = 1, squashY = 1 } = {}) {
     const u = mesh.userData
     if (!u || !u.body) return
     const run = Math.min(1, speed / 6)
     const swing = air ? 0.45 : Math.sin(t * 13) * 0.55 * run
     u.footL.position.y = 0.11 + Math.max(0, swing) * 0.15
     u.footR.position.y = 0.11 + Math.max(0, -swing) * 0.15
-    u.footL.position.z = 0.14 + swing * 0.14
-    u.footR.position.z = 0.14 - swing * 0.14
-    const flap = air ? Math.sin(t * 28) * 0.45 : 0
-    const hello = !air && run < 0.1 && (t % 6) > 5 ? Math.abs(Math.sin(t * 12)) * 0.6 : 0
-    u.armL.rotation.z = air ? 1.05 + flap : 0.32 + Math.abs(swing) * 0.35
-    u.armR.rotation.z = air ? -1.05 - flap : -0.32 - Math.abs(swing) * 0.35 - hello
+    u.footL.position.z = 0.2 + swing * 0.14
+    u.footR.position.z = 0.2 - swing * 0.14
+    const hello = !air && run < 0.1 && (t % 6) > 5 ? Math.abs(Math.sin(t * 12)) * 0.5 : 0
+    u.armL.rotation.x = air ? -0.7 : -swing * 0.7
+    u.armR.rotation.x = air ? -0.7 : swing * 0.7 - hello
+    u.tail.rotation.z = Math.sin(t * (air ? 22 : 9 + run * 6)) * 0.28
+    u.tail.rotation.x = air ? -0.3 : 0
     u.body.position.y = air ? 0 : Math.abs(Math.sin(t * 6.5)) * 0.06 * (0.25 + run) + Math.abs(Math.sin(t * 13)) * 0.04 * run
     u.body.rotation.z = air ? 0 : Math.sin(t * 13) * 0.11 * run + Math.sin(t * 1.6) * 0.025 * (1 - run)
     u.body.rotation.x = air ? -0.08 : run * 0.12
@@ -897,7 +921,7 @@ chassis.add(plate)
 
   return {
     std, addShadow,
-    createCapivara, animateCapivara,
+    createLuke, animateLuke,
     createPitorro, createMakeup, createTWDChar,
     createPineTree, createTheBean, createMobiDick, createSled, createStar3D,
     createOrnament3D, createCandy3D,

@@ -2,7 +2,7 @@
 
 Scenes.register('sled', (() => {
   const DURATION = 24
-  const GOAL = 10
+  const GOAL = 30
   const TRACK_HALF = 5.6
 
   let scene, camera, particles, snow
@@ -92,7 +92,7 @@ Scenes.register('sled', (() => {
     // Carro Mobi Dick (Fiat Mobi cinza com teto preto) + Snorlax de Papai Noel no teto solar
     sledGroup = new THREE.Group()
     const car = Models.createMobiDick()
-    snorlax = Models.createCapivara({ santa: true })
+    snorlax = Models.createLuke({ santa: true })
     snorlax.position.set(0, 1.28, 0.2)
     snorlax.rotation.y = Math.PI
     snorlax.scale.setScalar(0.56)
@@ -213,7 +213,7 @@ Scenes.register('sled', (() => {
     })
     snorlax.position.y = 1.3 + bump * 2 - squash + Math.abs(Math.sin(t * 6)) * 0.04
     snorlax.rotation.z = -svx * 0.028
-    Models.animateCapivara(snorlax, t, { air: sz > 0.3 })
+    Models.animateLuke(snorlax, t, { air: sz > 0.3 })
     if (Math.random() < dt * 14) {
       particles.burst({ x: sx + 0.5, y: 0.35 + sz, z: 1.55, count: 1, type: 'dot', colors: ['#d8cfe8', '#ffffff'], speed: [0.2, 0.6], up: 0.5, gravity: 0.6, size: [0.25, 0.45], life: [0.3, 0.55] })
     }

@@ -1,7 +1,7 @@
 // src/scenes/finale2.js — Final Surpresa 3D: Árvore iluminada, caixa de presente abrindo e revelação do armário
 
 Scenes.register('finale2', (() => {
-  let scene, camera, tree, giftBox, particles, snow
+  let scene, camera, tree, giftBox, luke, particles, snow
   let band = []
   let t = 0, l1 = 0, l2 = 0, l3 = 0, showBtns = false
 
@@ -57,7 +57,7 @@ Scenes.register('finale2', (() => {
     giftBox.position.set(0, 0, 1.8)
     scene.add(giftBox)
 
-    const spots = [[-3.7, 0.1], [-2.45, 0.9], [-1.6, 1.3], [2.0, 0.7], [3.35, 0.2]]
+    const spots = [[-3.7, 0.1], [-2.45, 0.9], [-1.6, 1.3], [2.55, 0.7], [3.75, 0.1]]
     band = spots.map(([x, z], i) => {
       const member = i === 1 ? NPCs.createZayn('') : NPCs.createMember(i)
       member.children.filter(c => c.isSprite).forEach(c => member.remove(c))
@@ -66,6 +66,12 @@ Scenes.register('finale2', (() => {
       scene.add(member)
       return member
     })
+
+    luke = Models.createLuke({ santa: true })
+    luke.position.set(1.35, 0, 2.1)
+    luke.rotation.y = -0.2
+    luke.scale.setScalar(0.85)
+    scene.add(luke)
 
     particles = new ParticleSystem(scene, 400)
     particles.setScale(Gfx.pxPerUnit(camera))
@@ -91,6 +97,10 @@ Scenes.register('finale2', (() => {
       member.position.y = Math.max(0, Math.sin(t * 4.2 - i * 0.75)) * 0.26
       if (member.userData.orbit) member.userData.orbit.rotation.y = t * 1.8
     })
+
+    const hop = Math.max(0, Math.sin(t * 4.2))
+    luke.position.y = hop * 0.22
+    Models.animateLuke(luke, t, { air: hop > 0.5 })
 
     if (t > 0.6 && l1 < Copy.finale2.line1.length) l1 = Math.min(Copy.finale2.line1.length, l1 + dt * 32)
     if (l1 >= Copy.finale2.line1.length && t > 2.5 && l2 < Copy.finale2.line2.length) l2 = Math.min(Copy.finale2.line2.length, l2 + dt * 28)

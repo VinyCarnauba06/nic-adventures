@@ -124,8 +124,8 @@ Scenes.register('village', (() => {
     scene.add(moon)
 
     // Chão nevado em tom azul-inverno para alto contraste com os muros
-    const snowTex = Tex.snow('#7f9dbf')
-    snowTex.repeat.set(8, 5)
+    const snowTex = ChicagoArt.paving()
+    snowTex.repeat.set(21, 14)
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(COLS * CELL + 20, ROWS * CELL + 20),
       new THREE.MeshStandardMaterial({ map: snowTex, roughness: 0.86 })
@@ -134,35 +134,16 @@ Scenes.register('village', (() => {
     ground.receiveShadow = true
     scene.add(ground)
 
-    // Muros 3D de sebe nevada, Rio Chicago e Ponte
-    const mHedge = Models.std(0x16533e, { roughness: 0.85 })
-    const mSnowTop = Models.std(0xc3d6ea, { roughness: 0.8 })
     const mRiver = new THREE.MeshStandardMaterial({ color: 0x4fa2d8, roughness: 0.18, metalness: 0.35, emissive: 0x1a4b73, emissiveIntensity: 0.3 })
     const mBridge = Models.std(0x7c4838, { roughness: 0.75 })
     const mRail = Models.std(0xe8457f, { roughness: 0.4, emissive: 0xc2185b, emissiveIntensity: 0.25 })
-    const lightCols = [0xff6fa5, 0xffd45e, 0xff9ec4]
 
     const maze = new THREE.Group()
     for (let r = 2; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const ch = MAP[r][c]
         const x = cellX(c), z = cellZ(r)
-        if (ch === '1') {
-          const hedge = new THREE.Mesh(new THREE.BoxGeometry(CELL, 1.38, CELL), mHedge)
-          hedge.position.set(x, 0.69, z)
-          hedge.castShadow = true; hedge.receiveShadow = true
-          maze.add(hedge)
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(CELL * 0.82, 0.22, CELL * 0.82), mSnowTop)
-          cap.position.set(x, 1.46, z)
-          cap.receiveShadow = true
-          maze.add(cap)
-          if ((r + c) % 4 === 0 && r > 2 && r < ROWS - 1) {
-            const lc = lightCols[(r + c) % 3]
-            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), Models.std(lc, { emissive: lc, emissiveIntensity: 1.4 }))
-            bulb.position.set(x, 1.15, z + CELL * 0.52)
-            maze.add(bulb)
-          }
-        } else if (ch === '2') {
+        if (ch === '2') {
           const water = new THREE.Mesh(new THREE.PlaneGeometry(CELL, CELL), mRiver)
           water.rotation.x = -Math.PI / 2
           water.position.set(x, 0.03, z)
@@ -181,6 +162,8 @@ Scenes.register('village', (() => {
     }
     scene.add(maze)
     Gfx.bake(maze)
+    scene.add(ChicagoArt.hedges(MAP, CELL))
+    scene.add(ChicagoArt.decor(MAP, CELL))
 
     // Skyline 3D de Chicago ao norte do labirinto
     buildChicagoSkyline()
@@ -193,6 +176,9 @@ Scenes.register('village', (() => {
       const lx = cellX(c), lz = cellZ(r)
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 2.6, 8), mPost)
       post.position.set(lx, 1.3, lz); scene.add(post)
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: Tex.glow('#ffd782'), transparent: true, opacity: 0.55, depthWrite: false }))
+      halo.scale.set(2.2, 2.2, 1)
+      halo.position.set(lx, 2.7, lz); scene.add(halo)
       const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mLamp)
       globe.position.set(lx, 2.7, lz); scene.add(globe)
       if (idx < 4) {
@@ -262,7 +248,7 @@ Scenes.register('village', (() => {
     })
 
     // Snorlax de Papai Noel
-    snorlax = Models.createCapivara({ santa: true })
+    snorlax = Models.createLuke({ santa: true })
     snorlax.position.set(px, 0, pz)
     snorlax.scale.setScalar(0.86)
     scene.add(snorlax)
@@ -283,20 +269,14 @@ Scenes.register('village', (() => {
       { x: 13,  w: 4.2, h: 11, seed: 6 },
       { x: 19,  w: 3.6, h: 9,  seed: 7 }
     ]
-    specs.forEach(b => {
-      const mat = new THREE.MeshStandardMaterial({ map: Tex.facade(b.seed), roughness: 0.7, emissive: 0x222645, emissiveIntensity: 0.4 })
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, 3.2), mat)
-      mesh.position.set(b.x, b.h / 2, zLine)
-      scene.add(mesh)
-      if (b.willis || b.hancock) {
-        const mAnt = Models.std(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 })
-        for (const s of [-1, 1]) {
-          const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), mAnt)
-          ant.position.set(b.x + s * 0.9, b.h + 1.6, zLine)
-          scene.add(ant)
-        }
-      }
-    })
+    specs.forEach(b => scene.add(ChicagoArt.tower(b, zLine)))
+    const farTex = [8, 9, 10].map(seed => new THREE.MeshBasicMaterial({ map: Tex.facade(seed), color: 0x6a5a8c }))
+    for (let i = 0; i < 17; i++) {
+      const h = 6 + (i * 7) % 11
+      const far = new THREE.Mesh(new THREE.BoxGeometry(3.4, h, 1), farTex[i % 3])
+      far.position.set(-36 + i * 4.4, h / 2, zLine - 4)
+      scene.add(far)
+    }
 
     // Letreiro neon rosa "ANGEL" (referência Victoria's Secret) no skyline de Chicago
     const angelLb = Tex.label('★ ANGEL ★', { size: 42, color: '#ff9ec8', stroke: 'rgba(194, 24, 91, 0.95)' })
@@ -502,7 +482,7 @@ Scenes.register('village', (() => {
     // Interpolação angular curta
     const diff = Math.atan2(Math.sin(facing - snorlax.rotation.y), Math.cos(facing - snorlax.rotation.y))
     snorlax.rotation.y += diff * Math.min(1, 12 * dt)
-    Models.animateCapivara(snorlax, t, { speed: moving ? 6 : 0 })
+    Models.animateLuke(snorlax, t, { speed: moving ? 6 : 0 })
 
     // Coletar enfeites perdidos
     ornaments.forEach((o, i) => {
